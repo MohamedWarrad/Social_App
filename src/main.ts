@@ -12,6 +12,9 @@ import cors from "cors";
 
 import { promisify } from "node:util";
 import { pipeline } from "node:stream";
+import { notificationService } from "./common/service/notification.service";
+import postRouter from "./modules/post/post.controller";
+import commentRouter from "./modules/comment/comment.controller";
 const s3ResponsePipe = promisify(pipeline);
 
 const app: express.Application = express();
@@ -35,6 +38,8 @@ app.use("/assets", express.static("./assets"));
 
 app.use("/auth", authRouter);
 app.use("/user", userRouter);
+app.use("/post", postRouter);
+app.use("/comment", commentRouter);
 
 app.all("/uploads/pre-signed/*path", async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   const Key = (req.params.path as string[]).join("/");
@@ -58,6 +63,21 @@ app.all("/uploads/*path", async (req: express.Request, res: express.Response, ne
 });
 
 app.all("/", async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<express.Response> => {
+  return res.status(200).json({ message: "Done" });
+});
+
+app.post("/send-notification", async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<express.Response> => {
+  const token = req.body.token;
+
+  await notificationService.sendNotification({
+    token,
+    notification: {
+      title: "TEST8000",
+      body: "Lorem 10020",
+    },
+  });
+
+  console.log({ token });
   return res.status(200).json({ message: "Done" });
 });
 

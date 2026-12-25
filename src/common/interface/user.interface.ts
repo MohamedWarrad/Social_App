@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { AccountStatusEnum, GenderEnum, ProviderEnum, RoleEnum } from "../enum/user.enum";
 
 export interface IUser {
@@ -17,6 +18,8 @@ export interface IUser {
   role: RoleEnum;
   changeCredentialsTime?: Date;
   provider: ProviderEnum;
-  createdAt?: string;
-  updatedAt?: string;
+  friends: mongoose.Types.ObjectId[] | IUser[];
+
+  createdAt?: Date;
+  updatedAt?: Date;
 }

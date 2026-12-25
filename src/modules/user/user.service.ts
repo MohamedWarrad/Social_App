@@ -6,11 +6,16 @@ import { UserRepository } from "./../../common/repository/user.repository";
 import { cacheService, CacheService } from "../../common/service/cache.service";
 import { JwtPayloadType, tokenService, TokenService } from "../../common/service/token.service";
 import { ACCESS_TOKEN_EXPIRES_IN } from "../../config/env.config";
-import { ConflictRequestException } from "../../common/exception/domain.exception";
+import { ConflictRequestException, NotFoundException } from "../../common/exception/domain.exception";
 import { LogoutEnum } from "../../common/enum/security.token.enum";
+import { AcceptFriendRequestDto, SendFriendRequestDto } from "./dto/user.dto";
+import { FriendRequestRepository } from "../../common/repository/FriendRequest.repository";
+import { IFriendRequest } from "../../common/interface/friendRequest.interface";
+import { FriendRequestEnum } from "../../common/enum/user.enum";
 
 export class UserService {
   private userRepository: UserRepository;
+  private friendRequestRepository: FriendRequestRepository;
   private cacheService: CacheService;
   private tokenService: TokenService;
   private readonly cloudService: CloudService;
@@ -20,6 +25,7 @@ export class UserService {
     this.userRepository = new UserRepository();
     this.cacheService = cacheService;
     this.tokenService = tokenService;
+    this.friendRequestRepository = new FriendRequestRepository();
   }
 
   // PreSigned upload => Profile image
@@ -89,6 +95,87 @@ export class UserService {
     }
 
     return;
+  }
+
+  // sendFriendRequest
+  async sendFriendRequest({ receiverId, note }: SendFriendRequestDto, user: HUser): Promise<IFriendRequest> {
+    if (receiverId.toString() == user._id.toString()) throw new ConflictRequestException("you cannot send friend request to yourself.");
+
+    // check receiverId exist
+    const receiver = await this.userRepository.findOne({
+      filter: { _id: receiverId },
+    });
+
+    if (!receiver) throw new NotFoundException("Invalid receiver account");
+
+    // check request duplicated
+    const checkRequestDuplicate = await this.friendRequestRepository.findOne({
+      filter: {
+        senderId: { $in: [user._id, receiverId] },
+        receiverId: { $in: [user._id, receiverId] },
+      },
+    });
+
+    if (checkRequestDuplicate) throw new ConflictRequestException("Request already exist");
+
+    // create friendRequest
+    const request = await this.friendRequestRepository.create({
+      data: {
+        senderId: user._id,
+        receiverId: receiver._id,
+        note,
+      },
+    });
+
+    return request.toJSON();
+  }
+
+  // acceptFriendRequest
+  async acceptFriendRequest({ friendRequestId }: AcceptFriendRequestDto, user: HUser): Promise<IFriendRequest> {
+    const request = await this.friendRequestRepository.findOneAndUpdate({
+      filter: {
+        _id: friendRequestId,
+        status: FriendRequestEnum.PENDING,
+        receiverId: user._id,
+      },
+      update: {
+        status: FriendRequestEnum.ACCEPTED,
+      },
+    });
+
+    if (!request) throw new NotFoundException("Invalid request");
+
+    await Promise.all([
+      this.userRepository.updateOne({
+        filter: { _id: request.senderId },
+        update: {
+          $addToSet: { friends: request.receiverId },
+        },
+      }),
+      this.userRepository.updateOne({
+        filter: { _id: request.receiverId },
+        update: {
+          $addToSet: { friends: request.senderId },
+        },
+      }),
+    ]);
+
+    return request.toJSON();
+  }
+
+  // cancelFriendRequest
+  async cancelFriendRequest({ friendRequestId }: AcceptFriendRequestDto, user: HUser): Promise<IFriendRequest> {
+    const request = await this.friendRequestRepository.findOneAndDelete({
+      filter: {
+        _id: friendRequestId,
+        status: FriendRequestEnum.PENDING,
+        $or: [{ senderId: user._id }, { receiverId: user._id }],
+      },
+    });
+
+    if (!request) throw new NotFoundException("Invalid request");
+
+    return request.toJSON();
   }
 }
 

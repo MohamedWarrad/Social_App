@@ -13,7 +13,7 @@ dist/
 
 #uploads file
 uploads/
-
+assets/
 
 
 # Logs
@@ -36,3 +36,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Notification
+src/config/socialapp-e8c0a-firebase-adminsdk-fbsvc-cb690aa50e.json

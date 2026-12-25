@@ -40,6 +40,7 @@ const userSchema = new mongoose.Schema<IUser>(
       enum: GenderEnum,
       default: GenderEnum.MALE,
     },
+    friends: [{ type: mongoose.Types.ObjectId, ref: "User" }],
     role: {
       type: Number,
       enum: RoleEnum,

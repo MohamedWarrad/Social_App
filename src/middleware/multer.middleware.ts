@@ -10,7 +10,7 @@ export const uploadMiddleware = ({
   multerMiddleware: RequestHandler;
   customPath?: string;
   validation: string[];
-  isRequired?: true;
+  isRequired?: boolean;
 }) => {
   return (req: Request, res: Response, next: NextFunction) => {
     multerMiddleware(req, res, async (error?: any) => {

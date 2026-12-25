@@ -11,6 +11,10 @@ import { IUser } from "../../common/interface/user.interface";
 import { TokenTypeEnum } from "../../common/enum/security.token.enum";
 import { ILoginResponse } from "../auth/entities/auth.entities";
 import { getIssuer } from "../../common/utils/issuer";
+import { validation } from "../../middleware/validation.middleware";
+import * as userValidators from "./user.validation";
+import { IFriendRequest } from "../../common/interface/friendRequest.interface";
+import { AcceptFriendRequestDto } from "./dto/user.dto";
 
 const userRouter = Router({ strict: true, caseSensitive: true });
 
@@ -80,6 +84,39 @@ userRouter.post(
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
     const data = await userService.logout(req.payload, req.user, req.body);
     return data;
+  }),
+);
+
+// send friend request
+userRouter.post(
+  "/send-friend-request",
+  authentication(),
+  validation(userValidators.sendFriendRequest),
+  responseFormatter(async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+    const request = await userService.sendFriendRequest(req.body, req.user);
+    return { data: request };
+  }),
+);
+
+// accept friend request
+userRouter.patch(
+  "/accept-friend-request/:friendRequestId",
+  authentication(),
+  validation(userValidators.acceptFriendRequest),
+  responseFormatter(async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+    const request = await userService.acceptFriendRequest(req.params as AcceptFriendRequestDto, req.user);
+    return { data: request };
+  }),
+);
+
+// cancel friend request
+userRouter.patch(
+  "/cancel-friend-request/:friendRequestId",
+  authentication(),
+  validation(userValidators.acceptFriendRequest),
+  responseFormatter(async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+    const request = await userService.cancelFriendRequest(req.params as AcceptFriendRequestDto, req.user);
+    return { data: request };
   }),
 );
 

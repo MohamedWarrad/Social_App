@@ -15,17 +15,20 @@ import { ILoginResponse, ISignupWithGmailResponse } from "./entities/auth.entiti
 import { OAuth2Client, TokenPayload } from "google-auth-library";
 import { WEB_CLIENT_IDS } from "../../config/env.config";
 import { HUser } from "../../DB/models/user.model";
+import { notificationService, NotificationService } from "../../common/service/notification.service";
 
 export class AuthenticationService {
   private userRepository: UserRepository;
   private cacheService: CacheService;
   private tokenService: TokenService;
   private client: OAuth2Client;
+  private notificationService: NotificationService;
   constructor() {
     this.userRepository = new UserRepository();
     this.cacheService = cacheService;
     this.tokenService = tokenService;
     this.client = new OAuth2Client();
+    this.notificationService = notificationService;
   }
 
   async verifyGoogleAccount(idToken: string): Promise<TokenPayload> {
@@ -197,7 +200,7 @@ export class AuthenticationService {
   }
 
   // login
-  async login({ email, password }: LoginDto, issuer: string): Promise<ILoginResponse> {
+  async login({ FCM, email, password }: LoginDto, issuer: string): Promise<ILoginResponse> {
     const account = await this.userRepository.findOne({
       filter: {
         email,
@@ -211,6 +214,21 @@ export class AuthenticationService {
 
     const comparePassword = await compare(password, account.password);
     if (!comparePassword) throw new NotFoundException("Invalid email or password");
+
+    await this.notificationService.sendNotifications({
+      tokens: await this.notificationService.getFCMs({ userId: account._id }),
+      notification: {
+        title: "Login success",
+        body: "New Login",
+      },
+    });
+
+    if (FCM) {
+      await this.notificationService.addFCM({
+        userId: account._id,
+        FCM,
+      });
+    }
 
     return await this.tokenService.createLoginCredentials({ user: account, issuer });
   }

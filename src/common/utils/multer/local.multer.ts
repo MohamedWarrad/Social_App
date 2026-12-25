@@ -13,7 +13,13 @@ export const fileValidation = {
   files: ["application/pdf", "application/json"],
 };
 
-export const localFileUpload = ({ maxFileSize = 5, storageApproach = StorageApproachEnum.MEMORY }: { maxFileSize?: number; storageApproach?: StorageApproachEnum }) => {
+export const localFileUpload = ({
+  maxFileSize = 5,
+  storageApproach = StorageApproachEnum.MEMORY,
+}: {
+  maxFileSize?: number;
+  storageApproach?: StorageApproachEnum;
+}) => {
   const storage =
     storageApproach == StorageApproachEnum.MEMORY
       ? multer.memoryStorage()
@@ -28,7 +34,15 @@ export const localFileUpload = ({ maxFileSize = 5, storageApproach = StorageAppr
   return multer({ storage, limits: { fileSize: maxFileSize * 1024 * 1024 } });
 };
 
-export const processFile = async ({ customPath = "general", file, validation }: { customPath?: string; file: Express.Multer.File; validation: string[] }) => {
+export const processFile = async ({
+  customPath = "general",
+  file,
+  validation,
+}: {
+  customPath?: string;
+  file: Express.Multer.File;
+  validation: string[];
+}) => {
   if (file.path) {
     file.buffer = await readFile(file.path);
   }
@@ -39,19 +53,27 @@ export const processFile = async ({ customPath = "general", file, validation }: 
     await unlink(file.path);
     throw new BadRequestException("Invalid file formats");
   } else {
-    // await mkdir(resolve(`./assets/${customPath}`), { recursive: true });
-    // const uniqueFilePath = `assets/${customPath}/${randomUUID()}.${result.ext}`;
+    await mkdir(resolve(`./assets/${customPath}`), { recursive: true });
+    const uniqueFilePath = `assets/${customPath}/${randomUUID()}.${result.ext}`;
 
-    // await writeFile(resolve(`./${uniqueFilePath}`), file.buffer);
+    await writeFile(resolve(`./${uniqueFilePath}`), file.buffer);
     if (file.path) {
       await unlink(file.path);
     }
-    // file.path = uniqueFilePath;
+    file.path = uniqueFilePath;
     return file;
   }
 };
 
-export const processFiles = async ({ customPath = "general", files, validation }: { customPath?: string; files: Express.Multer.File[]; validation: string[] }) => {
+export const processFiles = async ({
+  customPath = "general",
+  files,
+  validation,
+}: {
+  customPath?: string;
+  files: Express.Multer.File[];
+  validation: string[];
+}) => {
   const assets = [];
   for (const file of files) {
     const uploadFile = await processFile({ customPath, file, validation });

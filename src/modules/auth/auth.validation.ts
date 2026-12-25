@@ -7,6 +7,7 @@ export const loginSchema = (lang: LanguageEnum) => {
   return z.strictObject({
     email: generalValidationFields.email(lang),
     password: generalValidationFields.password(lang),
+    FCM: z.string().optional(),
   });
 };
 
@@ -14,15 +15,15 @@ export const loginSchema = (lang: LanguageEnum) => {
 export const login = (lang: LanguageEnum) => {
   return z.object({
     body: loginSchema(lang),
-    query: z.strictObject({
-      lang: z.enum(["ar", "en"]).default("ar"),
-      // darkMood: z.coerce.boolean(),
-      // darkMood: z.stringbool({
-      //   truthy: ["true", "1", "yes"],
-      //   falsy: ["false", "0", "no"],
-      // }),
-      extra: z.literal("25"),
-    }),
+    // query: z.strictObject({
+    //   lang: z.enum(["ar", "en"]).default("ar"),
+    //   // darkMood: z.coerce.boolean(),
+    //   // darkMood: z.stringbool({
+    //   //   truthy: ["true", "1", "yes"],
+    //   //   falsy: ["false", "0", "no"],
+    //   // }),
+    //   extra: z.literal("25"),
+    // }),
   });
 };
 
